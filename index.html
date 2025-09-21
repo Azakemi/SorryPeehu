@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>I am Sorry Peehu✨</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;700&family=Playfair+Display:ital,wght@1,700&family=Permanent+Marker&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-glow: #ff6b9d;
+            --secondary-glow: #a29bfe;
+            --bg-color: #0d0a14;
+            --font-main: 'Poppins', sans-serif;
+            --font-accent: 'Playfair Display', serif;
+            --font-graffiti: 'Permanent Marker', cursive;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: var(--font-main);
+            background: var(--bg-color);
+            color: #fff;
+            overflow: hidden;
+            cursor: none;
+        }
+        .vignette {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            box-shadow: inset 0 0 20vw rgba(13, 10, 20, 0.9);
+            z-index: 50;
+            pointer-events: none;
+        }
+        #threejs-container, #graffiti-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+        }
+        #threejs-container { z-index: 1; }
+        #graffiti-canvas { z-index: 2; pointer-events: none; }
+        .ui-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 10;
+            pointer-events: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .section {
+            text-align: center;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            position: absolute;
+        }
+        .section.active { opacity: 1; visibility: visible; pointer-events: all; }
+        .glass-frame {
+            background: rgba(18, 12, 28, 0.4);
+            backdrop-filter: blur(15px) saturate(180%);
+            -webkit-backdrop-filter: blur(15px) saturate(180%);
+            border-radius: 20px;
+            padding: 40px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            max-width: 650px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            transform-origin: center;
+        }
+        .cinematic-title {
+            font-family: var(--font-accent);
+            font-size: 3.5rem;
+            font-weight: 700;
+            font-style: italic;
+            background: linear-gradient(90deg, #ff6b9d, #ee82ee, #a29bfe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 25px;
+            background-size: 200% auto;
+            animation: shimmer 5s linear infinite;
+        }
+        @keyframes shimmer { to { background-position: -200% center; } }
+        .text-line { font-size: 1.25rem; line-height: 1.7; color: rgba(255, 255, 255, 0.9); margin-bottom: 20px; }
+        .highlight-text { color: #ff9ff3; font-weight: bold; }
+        .btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white; border: none; padding: 15px 35px;
+            font-size: 1.1rem; font-weight: bold; border-radius: 50px;
+            cursor: pointer; margin-top: 20px;
+            transition: all 0.4s ease;
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.3);
+            pointer-events: all; position: relative; overflow: hidden;
+        }
+        .btn:hover { transform: translateY(-5px) scale(1.05); box-shadow: 0 10px 30px rgba(102, 126, 234, 0.5); }
+        .quiz-btn { background: linear-gradient(45deg, #ff7675, #fd79a8); margin: 10px; }
+        .quiz-btn.wrong { animation: runAway 1.5s ease-in-out forwards; pointer-events: none; }
+        @keyframes runAway {
+            0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+            100% { transform: translate(calc( (random() - 0.5) * 800px), calc( (random() - 0.5) * 600px) ) rotate(720deg); opacity: 0; }
+        }
+        #bouquet-selection { display: flex; flex-wrap: wrap; justify-content: center; gap: 15px; margin-top: 20px; }
+        .bouquet-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white; padding: 12px 20px; border-radius: 20px;
+            cursor: pointer; transition: background 0.3s, transform 0.3s;
+            pointer-events: all;
+        }
+        .bouquet-btn:hover { background: rgba(255, 255, 255, 0.2); transform: scale(1.1); }
+        #loading-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-color); z-index: 1000;
+            display: flex; justify-content: center; align-items: center;
+            flex-direction: column; gap: 20px;
+            transition: opacity 1s ease;
+        }
+        #loading-spinner {
+            width: 50px; height: 50px;
+            border: 4px solid rgba(255,255,255,0.2);
+            border-top-color: var(--primary-glow);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .custom-cursor {
+            position: fixed; width: 25px; height: 25px;
+            border: 2px solid var(--primary-glow);
+            border-radius: 50%; pointer-events: none;
+            z-index: 1001;
+            transition: transform 0.2s ease-out;
+            transform: translate(-50%, -50%);
+        }
+        #transition-container {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 999; pointer-events: none; opacity: 0;
+            background-color: var(--bg-color);
+            mask-image: url(#svg-mask); -webkit-mask-image: url(#svg-mask);
+            mask-size: 100% 100%; -webkit-mask-size: 100% 100%;
+        }
+        #transition-text {
+            font-family: var(--font-graffiti);
+            font-size: 8vw;
+            letter-spacing: 2px;
+            filter: blur(0px);
+        }
+    </style>
+</head>
+<body>
+    <div class="custom-cursor" id="customCursor"></div>
+    <div class="vignette"></div>
+    <div id="loading-screen">
+        <div id="loading-spinner"></div>
+        <div id="loading-text">Crafting a special moment...</div>
+    </div>
+    <div id="threejs-container"></div>
+    <canvas id="graffiti-canvas"></canvas>
+    <div id="transition-container"></div>
+    <svg width="0" height="0">
+        <defs>
+            <mask id="svg-mask" maskContentUnits="objectBoundingBox">
+                <rect x="0" y="0" width="1" height="1" fill="white" />
+                <text id="transition-text" x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="black"></text>
+            </mask>
+        </defs>
+    </svg>
+    <div class="ui-overlay">
+        <div class="section active" id="section1">
+            <div class="glass-frame">
+                <h1 class="cinematic-title">A Bouquet Just For You</h1>
+                <div class="text-line">Every flower tells a story. Choose one to begin ours.</div>
+                <div id="bouquet-selection"></div>
+            </div>
+        </div>
+        <div class="section" id="section2">
+            <div class="glass-frame">
+                <h2 class="cinematic-title">From The Heart</h2>
+                <div class="text-line">If there's anything that needs an apology, consider this a bouquet of "I'm sorry" wrapped with love and tied with sincerity 💖</div>
+                <div class="text-line">Life is too beautiful when shared with someone as amazing as you!</div>
+                <button class="btn" data-next="3" data-transition-text="Magic">Continue the magic ✨</button>
+            </div>
+        </div>
+        <div class="section" id="section3">
+            <div class="glass-frame">
+                <h2 class="cinematic-title">You're Absolutely Stunning</h2>
+                <div class="text-line">You look absolutely <span class="highlight-text">breathtaking in blue</span> 💙 - it brings out that sparkle in your eyes!</div>
+                <div class="text-line">And in <span class="highlight-text">pink</span>? Girl, you're a walking fairytale! 🌸💕</div>
+                <div class="text-line">Your <span class="highlight-text">brown hair</span> is like autumn leaves - warm, beautiful, and perfectly you! 🍂✨</div>
+                <div class="text-line">Those <span class="highlight-text">neck band earrings</span> on you? Pure elegance! 💫</div>
+                <button class="btn" data-next="4" data-transition-text="More">Tell me more! 💕</button>
+            </div>
+        </div>
+        <div class="section" id="section4">
+            <div class="glass-frame">
+                <h2 class="cinematic-title">A True Mastermind</h2>
+                <div class="text-line">Your <span class="highlight-text">MUN skills</span>? Absolutely phenomenal! You command that room like the queen you are! 👑</div>
+                <div class="text-line"><span class="highlight-text">Rajma Chawal</span> and you = the perfect combination! 🍛💕</div>
+                <div class="text-line">Your hands tell stories of kindness - every gesture spreads magic! 💅✨</div>
+                <button class="btn" data-next="5" data-transition-text="Finally">One final question... 🎯</button>
+            </div>
+        </div>
+        <div class="section" id="section5">
+            <div class="glass-frame">
+                <h2 class="cinematic-title">The Final Challenge!</h2>
+                <div class="text-line"><span class="highlight-text">What makes you so absolutely amazing?</span> 😊</div>
+                <div style="margin-top: 20px;">
+                    <button class="btn quiz-btn" onclick="wrongAnswer(this)">Just your looks</button>
+                    <button class="btn quiz-btn" onclick="wrongAnswer(this)">Only your talents</button>
+                    <button class="btn quiz-btn" onclick="correctAnswer()">Everything about you! ✨</button>
+                    <button class="btn quiz-btn" onclick="wrongAnswer(this)">Your achievements</button>
+                </div>
+            </div>
+        </div>
+        <div class="section" id="section6">
+            <div class="glass-frame">
+                <h2 class="cinematic-title">You Got It!</h2>
+                <div class="text-line"><span class="highlight-text">EVERYTHING about you is amazing!</span></div>
+                <div class="text-line">Your kindness, your smile, your intelligence, your beauty (inside and out), your humor, your strength - the complete package! 📦💕</div>
+                <div class="text-line">Never forget how special you are Hello I'm deprived of Hot PEEHU pictures.</div>
+                <div class="text-line" style="font-size: 1.5rem; margin-top: 30px;">Hope this brought a smile to your face! 😊✨</div>
+            </div>
+        </div>
+    </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.9.1/gsap.min.js"></script>
+    <script>
+        let scene, camera, renderer, clock, activeBouquet = [];
+        let currentSection = 1;
+        const mouse = new THREE.Vector2();
+        
+        const graffitiCanvas = document.getElementById('graffiti-canvas');
+        const gCtx = graffitiCanvas.getContext('2d');
+        let streaks = [];
+
+        const bouquetData = {
+            'Crimson Kiss': { color: 0xff2d55, petals: 8 },
+            'Ocean Dream': { color: 0x0a84ff, petals: 6 },
+            'Lilac Whisper': { color: 0xbf5af2, petals: 12 },
+            'Golden Hour': { color: 0xffd60a, petals: 10 },
+            'Mint Fresh': { color: 0x63e6be, petals: 5 },
+            'Sweet Peach': { color: 0xff9f43, petals: 7 },
+        };
+
+        function init() {
+            scene = new THREE.Scene();
+            clock = new THREE.Clock();
+            camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 2, 25);
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.outputEncoding = THREE.sRGBEncoding;
+            document.getElementById('threejs-container').appendChild(renderer.domElement);
+            addLights();
+            setupUI();
+            initGraffitiCanvas();
+            const loadingScreen = document.getElementById('loading-screen');
+            gsap.to(loadingScreen, { opacity: 0, duration: 1, onComplete: () => {
+                loadingScreen.style.display = 'none';
+                createBouquet('Crimson Kiss');
+                animate();
+            }});
+        }
+
+        function addLights() {
+            scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+            const keyLight = new THREE.DirectionalLight(0xffeedd, 1.5);
+            keyLight.position.set(5, 5, 10);
+            scene.add(keyLight);
+        }
+        
+        function createFlower(x, y, z, flowerData) {
+            const group = new THREE.Group();
+            const stemGeo = new THREE.CylinderGeometry(0.1, 0.15, 6, 8);
+            const stemMat = new THREE.MeshStandardMaterial({ color: 0x27ae60, roughness: 0.8 });
+            const stem = new THREE.Mesh(stemGeo, stemMat);
+            stem.position.y = -3;
+            group.add(stem);
+            const centerGeo = new THREE.SphereGeometry(0.5, 16, 16);
+            const centerMat = new THREE.MeshStandardMaterial({ color: 0xf1c40f, metalness: 0.3, roughness: 0.5 });
+            const center = new THREE.Mesh(centerGeo, centerMat);
+            group.add(center);
+            const petalGeo = new THREE.SphereGeometry(1, 8, 8);
+            const petalMat = new THREE.MeshStandardMaterial({ color: flowerData.color, metalness: 0.2, roughness: 0.6 });
+            for (let i = 0; i < flowerData.petals; i++) {
+                const petal = new THREE.Mesh(petalGeo, petalMat);
+                const angle = (i / flowerData.petals) * Math.PI * 2;
+                petal.position.x = Math.cos(angle) * 1.2;
+                petal.position.z = Math.sin(angle) * 1.2;
+                petal.scale.set(0.6, 0.3, 0.8);
+                petal.rotation.y = angle;
+                group.add(petal);
+            }
+            group.position.set(x, y, z);
+            group.userData = { originalY: y, time: Math.random() * Math.PI * 2 };
+            return group;
+        }
+
+        function createBouquet(name) {
+            if (activeBouquet.length > 0) {
+                activeBouquet.forEach(flower => {
+                    gsap.to(flower.scale, { x: 0, y: 0, z: 0, duration: 0.8, ease: 'power3.in', onComplete: () => scene.remove(flower) });
+                });
+            }
+            activeBouquet = [];
+            const data = bouquetData[name];
+            const positions = [ [0, 0, 0], [-4, -1, 2], [4, -1, 2], [-2, 1, -2], [2, 1, -2], [-6, -2, 4], [6, -2, 4], [0, 2, -4] ];
+            positions.forEach(([x, y, z], index) => {
+                const flower = createFlower(x, y, z, data);
+                activeBouquet.push(flower);
+                scene.add(flower);
+                flower.scale.set(0, 0, 0);
+                gsap.to(flower.scale, { x: 1, y: 1, z: 1, duration: 1.5, delay: 0.5 + index * 0.1, ease: 'elastic.out(1, 0.5)' });
+            });
+        }
+
+        function initGraffitiCanvas() {
+            graffitiCanvas.width = window.innerWidth;
+            graffitiCanvas.height = window.innerHeight;
+            window.addEventListener('resize', () => {
+                graffitiCanvas.width = window.innerWidth;
+                graffitiCanvas.height = window.innerHeight;
+            });
+        }
+        
+        function triggerGraffitiBurst() {
+            const colors = ["#ff2d55", "#0a84ff", "#bf5af2", "#ffd60a", "#32ade6"];
+            for (let i = 0; i < 20; i++) {
+                streaks.push({
+                    x: Math.random() * graffitiCanvas.width,
+                    y: Math.random() * graffitiCanvas.height,
+                    vx: (Math.random() - 0.5) * 50,
+                    vy: (Math.random() - 0.5) * 50,
+                    life: 1,
+                    color: colors[Math.floor(Math.random() * colors.length)]
+                });
+            }
+        }
+        
+        function updateGraffiti() {
+            gCtx.clearRect(0, 0, graffitiCanvas.width, graffitiCanvas.height);
+            for (let i = streaks.length - 1; i >= 0; i--) {
+                const s = streaks[i];
+                s.life -= 0.02;
+                if (s.life <= 0) {
+                    streaks.splice(i, 1);
+                    continue;
+                }
+                gCtx.beginPath();
+                gCtx.moveTo(s.x, s.y);
+                gCtx.lineTo(s.x - s.vx, s.y - s.vy);
+                gCtx.strokeStyle = s.color;
+                gCtx.lineWidth = 3;
+                gCtx.globalAlpha = s.life;
+                gCtx.stroke();
+                s.x += s.vx;
+                s.y += s.vy;
+                s.vx *= 0.95;
+                s.vy *= 0.95;
+            }
+            gCtx.globalAlpha = 1;
+        }
+
+        function setupUI() {
+            const selectionContainer = document.getElementById('bouquet-selection');
+            Object.keys(bouquetData).forEach(name => {
+                const btn = document.createElement('button');
+                btn.className = 'bouquet-btn';
+                btn.textContent = name;
+                btn.onclick = () => {
+                    gsap.to(btn, { scale: 0.95, yoyo: true, repeat: 1, duration: 0.1 });
+                    createBouquet(name);
+                    transitionToSection(2, name);
+                };
+                selectionContainer.appendChild(btn);
+            });
+            document.querySelectorAll('.btn[data-next]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    gsap.to(btn, { scale: 0.95, yoyo: true, repeat: 1, duration: 0.1 });
+                    const next = parseInt(btn.getAttribute('data-next'));
+                    const text = btn.getAttribute('data-transition-text');
+                    transitionToSection(next, text);
+                });
+            });
+            const cursor = document.getElementById('customCursor');
+            window.addEventListener('mousemove', e => {
+                gsap.to(cursor, { x: e.clientX, y: e.clientY, duration: 0.2 });
+                mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+                mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+            });
+        }
+
+        function transitionToSection(sectionNum, transitionText) {
+            if (sectionNum === currentSection) return;
+            const currentSecElem = document.getElementById(`section${currentSection}`);
+            const nextSecElem = document.getElementById(`section${sectionNum}`);
+            const transitionContainer = document.getElementById('transition-container');
+            const transTextElem = document.getElementById('transition-text');
+            transTextElem.textContent = transitionText || 'Next';
+            const tl = gsap.timeline({
+                onStart: () => triggerGraffitiBurst(),
+                onComplete: () => {
+                    currentSecElem.classList.remove('active');
+                    nextSecElem.classList.add('active');
+                    const nextFrame = nextSecElem.querySelector('.glass-frame');
+                    gsap.from(nextFrame, { opacity: 0, scale: 1.1, duration: 0.8, ease: 'power3.out' });
+                    currentSection = sectionNum;
+                }
+            });
+            tl.to(currentSecElem.querySelector('.glass-frame'), { opacity: 0, scale: 0.9, duration: 0.4, ease: 'power3.in' });
+            const cameraPositions = [ { x: 0, y: 2, z: 25 }, { x: 5, y: 0, z: 18 }, { x: -5, y: 3, z: 16 }, { x: 0, y: 5, z: 20 }, { x: 8, y: 2, z: 15 }, { x: 0, y: 0, z: 12 } ];
+            const targetPos = cameraPositions[sectionNum - 1];
+            tl.to(camera.position, { x: targetPos.x, y: targetPos.y, z: targetPos.z, duration: 2.0, ease: 'power4.inOut' }, 0);
+            tl.to(transitionContainer, { opacity: 1, duration: 0.3 }, 0.4)
+              .to(transTextElem, { attr: { 'font-size': '80vw' }, filter: 'blur(10px)', duration: 1.0, ease: 'expo.in' }, ">")
+              .to(transitionContainer, { opacity: 0, duration: 0.5 }, ">-0.4")
+              .set(transTextElem, { attr: { 'font-size': '8vw' }, filter: 'blur(0px)' });
+        }
+        
+        window.wrongAnswer = function(button) { button.classList.add('wrong'); }
+        window.correctAnswer = function() { transitionToSection(6, "Everything!"); }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const elapsedTime = clock.getElapsedTime();
+            if (activeBouquet.length > 0) {
+                activeBouquet.forEach((flower, i) => {
+                    flower.position.y = flower.userData.originalY + Math.cos(elapsedTime * 0.8 + flower.userData.time + i) * 0.4;
+                    flower.rotation.y += 0.005;
+                });
+            }
+            camera.position.x += (mouse.x * 4 - camera.position.x) * 0.05;
+            camera.position.y += (-mouse.y * 4 - camera.position.y + 2) * 0.05;
+            camera.lookAt(0, 0, 0);
+            updateGraffiti();
+            renderer.render(scene, camera);
+        }
+        
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+        init();
+    </script>
+</body>
+</html>
